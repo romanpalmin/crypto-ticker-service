@@ -1,0 +1,45 @@
+# Секреты и локальное окружение
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+.venv/
+venv/
+env/
+*.egg-info/
+dist/
+build/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Локальная БД (sqlite)
+*.db
+*.db-journal
+*.sqlite3
+
+# IDE
+.idea/
+.vscode/
+*.iml
+
+# Журналы и приватные документы (не публикуются)
+CLAUDE.md
+AGENTS.md
+JOURNAL.md
+docs/
+
+# ОС
+.DS_Store
+Thumbs.db
+
+# Локальные заметки
+*.local.md
