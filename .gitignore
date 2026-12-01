@@ -26,6 +26,9 @@ htmlcov/
 *.db-journal
 *.sqlite3
 
+# Celery beat: локальная служебная БД расписания
+celerybeat-schedule*
+
 # IDE
 .idea/
 .vscode/
