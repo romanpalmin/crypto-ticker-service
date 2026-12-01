@@ -8,6 +8,9 @@ REST API на FastAPI.
 
 > Тестовое задание. Сервис работает без ключей и регистрации: API Deribit публичное.
 
+**Демо:** <https://crypto-ticker.palmira-lab.online/docs> — запущенный сервис с
+собранными ценами (`/prices/latest?ticker=btc_usd`).
+
 ## Стек
 
 - Python 3.13+, FastAPI, SQLAlchemy 2, PostgreSQL
@@ -66,11 +69,15 @@ curl "http://127.0.0.1:8000/prices?ticker=eth_usd&limit=10"
 
 Интерактивная документация — <http://127.0.0.1:8000/docs>.
 
-Интервал сбора и адрес биржи переопределяются переменными окружения:
+Интервал сбора и адрес биржи переопределяются переменными окружения, порт на
+хосте — тоже (`API_PORT`, по умолчанию 8000):
 
 ```bash
-COLLECT_INTERVAL_SECONDS=10 docker compose up --build
+COLLECT_INTERVAL_SECONDS=10 API_PORT=8100 docker compose up --build
 ```
+
+Порт публикуется только на `127.0.0.1`: наружу API выставляется через nginx,
+а не напрямую из контейнера.
 
 Остановить и удалить данные: `docker compose down -v`.
 
