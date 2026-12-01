@@ -1,0 +1,83 @@
+# Четыре сервиса: база, брокер задач, API и воркер с beat-расписанием.
+# Запуск: docker compose up --build
+
+# Общие переменные приложения. Значения можно переопределить из шелла или .env
+# (compose читает .env в этой же папке только для подстановки ${...}).
+x-app-env: &app-env
+  DATABASE_URL: postgresql+psycopg://crypto:crypto@db:5432/crypto_ticker
+  REDIS_URL: redis://redis:6379/0
+  DERIBIT_BASE_URL: ${DERIBIT_BASE_URL:-https://www.deribit.com/api/v2}
+  DERIBIT_TIMEOUT_SECONDS: ${DERIBIT_TIMEOUT_SECONDS:-10}
+  COLLECT_INTERVAL_SECONDS: ${COLLECT_INTERVAL_SECONDS:-60}
+
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: crypto
+      POSTGRES_PASSWORD: crypto
+      POSTGRES_DB: crypto_ticker
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U crypto -d crypto_ticker"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  api:
+    build: .
+    environment: *app-env
+    # Миграции применяет API при старте: воркер стартует только после его healthcheck.
+    # exec — чтобы PID 1 стал uvicorn: иначе SIGTERM получает sh, uvicorn его не
+    # видит и процесс через grace-период добивается SIGKILL.
+    command: >
+      sh -c "alembic upgrade head &&
+             exec uvicorn app.main:create_app --factory --host 0.0.0.0 --port 8000"
+    ports:
+      - "8000:8000"
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health')"
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 10s
+
+  worker:
+    build: .
+    environment: *app-env
+    # --beat: расписание живёт в этом же контейнере (один beat на систему).
+    # --schedule во /tmp: воркер работает не от root, каталог /app ему недоступен
+    # на запись; состояние расписания переживает только рестарт процесса.
+    command: >
+      celery -A app.tasks.celery_app:celery_app worker --beat --loglevel=info
+      --schedule=/tmp/celerybeat-schedule
+    # Остановка посреди сбора ждёт завершения задачи (два запроса к бирже по
+    # таймауту 10 с), grace по умолчанию 10 с не хватает — процесс добивался
+    # бы SIGKILL.
+    stop_grace_period: 30s
+    restart: unless-stopped
+    depends_on:
+      api:
+        condition: service_healthy
+
+volumes:
+  pgdata:
