@@ -48,15 +48,16 @@ def test_collects_every_ticker(session_factory: sessionmaker[Session]) -> None:
 
 def test_snapshots_of_one_cycle_share_timestamp(session_factory: sessionmaker[Session]) -> None:
     client = FakeDeribitClient({Ticker.BTC_USD: 1.0, Ticker.ETH_USD: 2.0})
-    before = datetime.now(UTC)
+    before = int(datetime.now(UTC).timestamp())
 
     PriceCollector(client, session_factory).collect_once()
 
-    after = datetime.now(UTC)
+    after = int(datetime.now(UTC).timestamp())
     stamps = {row.collected_at for row in stored_snapshots(session_factory)}
     assert len(stamps) == 1
-    stamp = stamps.pop().replace(tzinfo=UTC)
+    stamp = stamps.pop()
     assert before <= stamp <= after
+    assert isinstance(stamp, int)
 
 
 def test_failure_of_one_ticker_does_not_break_another(

@@ -38,7 +38,7 @@ class PriceCollector:
 
         Возвращает сохранённые снимки (пустой список — если не удалось ничего).
         """
-        collected_at = datetime.now(UTC)
+        collected_at = int(datetime.now(UTC).timestamp())
         snapshots: list[PriceSnapshot] = []
         for ticker in self._tickers:
             try:

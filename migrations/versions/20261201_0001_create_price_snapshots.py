@@ -22,7 +22,7 @@ def upgrade() -> None:
         sa.Column("id", sa.Integer(), primary_key=True),
         sa.Column("ticker", sa.String(length=16), nullable=False),
         sa.Column("price", sa.Numeric(precision=20, scale=8), nullable=False),
-        sa.Column("collected_at", sa.DateTime(timezone=True), nullable=False),
+        sa.Column("collected_at", sa.BigInteger(), nullable=False),
     )
     op.create_index(
         "ix_price_snapshots_ticker_collected_at",

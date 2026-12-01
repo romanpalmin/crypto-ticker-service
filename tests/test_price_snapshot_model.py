@@ -1,6 +1,5 @@
-"""Модель PriceSnapshot: точность цены, метка времени, составной индекс."""
+"""Модель PriceSnapshot: точность цены, UNIX-время, составной индекс."""
 
-from datetime import UTC, datetime
 from decimal import Decimal
 
 from sqlalchemy import Engine, inspect, select
@@ -9,7 +8,7 @@ from sqlalchemy.orm import Session, sessionmaker
 from app.db.models import PriceSnapshot
 from app.domain import Ticker
 
-COLLECTED_AT = datetime(2026, 12, 1, 21, 30, tzinfo=UTC)
+COLLECTED_AT = 1_800_000_000
 
 
 def test_snapshot_is_stored_with_exact_price(session_factory: sessionmaker[Session]) -> None:
@@ -29,8 +28,8 @@ def test_snapshot_is_stored_with_exact_price(session_factory: sessionmaker[Sessi
     assert stored.ticker == "btc_usd"
     # NUMERIC(20, 8), а не float: значение не теряет знаки после запятой.
     assert stored.price == Decimal("60482.12345678")
-    # SQLite не хранит таймзону, PostgreSQL хранит; сравниваем момент времени.
-    assert stored.collected_at.replace(tzinfo=UTC) == COLLECTED_AT
+    # Время хранится как UNIX timestamp (целые секунды), как требует ТЗ.
+    assert stored.collected_at == COLLECTED_AT
 
 
 def test_composite_index_exists(sqlite_engine: Engine) -> None:

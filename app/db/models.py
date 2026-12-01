@@ -1,9 +1,8 @@
 """ORM-модели приложения."""
 
-from datetime import datetime
 from decimal import Decimal
 
-from sqlalchemy import DateTime, Index, Numeric, String
+from sqlalchemy import BigInteger, Index, Numeric, String
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import Base
@@ -16,8 +15,9 @@ class PriceSnapshot(Base):
     ``Ticker`` на границе записи (коллектор и API), поэтому добавление нового
     тикера не требует миграции. ``price`` — NUMERIC(20, 8), а не float:
     цена хранится точно, без двоичной погрешности (8 знаков — как у сатоши).
-    ``collected_at`` — timestamptz; время ставит коллектор, а не БД, чтобы все
-    снимки одного цикла имели одинаковую метку, а тесты — детерминизм.
+    ``collected_at`` — UNIX timestamp в целых секундах (UTC), как требует ТЗ:
+    время ставит коллектор, а не БД, чтобы все снимки одного цикла имели
+    одинаковую метку, а тесты — детерминизм.
     """
 
     __tablename__ = "price_snapshots"
@@ -29,4 +29,4 @@ class PriceSnapshot(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     ticker: Mapped[str] = mapped_column(String(16))
     price: Mapped[Decimal] = mapped_column(Numeric(20, 8))
-    collected_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    collected_at: Mapped[int] = mapped_column(BigInteger)

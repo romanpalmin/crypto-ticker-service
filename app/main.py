@@ -10,6 +10,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 
 from app import __version__
+from app.api import prices
 from app.config import Settings
 from app.db.base import build_engine, build_session_factory
 
@@ -39,5 +40,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     def health() -> dict[str, str]:
         """Liveness-проверка: процесс жив и отвечает."""
         return {"status": "ok"}
+
+    application.include_router(prices.router)
 
     return application
